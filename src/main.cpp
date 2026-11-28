@@ -2,6 +2,7 @@
 #include "asteroid.h"
 #include "player.h"
 #include <SFML/Graphics.hpp>
+#include <iostream>
 
 // notes for self:
 // -----------------
@@ -36,26 +37,26 @@
 // - figure out where to put .dll and .so files (and where to even find them)
 // - remind me of how .cpp and .h files interact so this project could be multi-file
 // - figure out how to declare a static const float for a struct (who decided it couldn't be done in header files without constexpr?)
+static const int WINDOW_WIDTH = 800;
+static const int WINDOW_HEIGHT = 600;
 
 int main()
 {
     // setup window
     sf::RenderWindow window(
-        sf::VideoMode(800, 600),
+        sf::VideoMode(WINDOW_WIDTH, WINDOW_HEIGHT),
         "Asteroids"
     );
+
+    // big beefy gaming PCs are able to run the game at like 10k frames per second
+    // naturally, deltaTime stops being measurable
+    window.setFramerateLimit(999);
 
     // setup gameplay objects
     Player player = Player::create();
     Asteroid asteroid = Asteroid::create();
 
-    player.update();
-    asteroid.update();
-
     sf::Clock deltaClock = sf::Clock();
-    sf::Time currentTime{};
-	sf::Time previousTime{};
-	sf::Time deltaTime{};
 
 	// I don't know what's going on with the spacing in this loop, but my IDE is making the cursor jump
 	// wayyyy to the left while writing code inside here. why?
@@ -74,24 +75,14 @@ int main()
         }
 
         /*
-        * hot loop deltaTime calculations
-        */
-  		sf::Time currentTime = deltaClock.getElapsedTime(); // time is given as... well, Time.
-  		sf::Time deltaTime = currentTime - previousTime; // deltaTime is made from... well, Time - Time.
-  		int deltaTimeMS = deltaTime.asMilliseconds(); // convert deltaTime to milliseconds to have an easier time applying it to core components of the game
+         * hot loop updating
+         */
+        float deltaTime = deltaClock.restart().asSeconds();
 
-
-  		// deltaTime isn't strictly the "time since last frame". it's more of an accumulator to have a fixed update interval.
-        // I am extrodinarily lAzY and don't want to worry about having to propagate deltaTime everywhere
-        // so everything is getting locked to whatever 9 means in this context. including rendering.
-  		if (deltaTimeMS <= 9) {
- 			continue;
-  		}
-
-        window.clear(sf::Color::Blue);
+        window.clear(sf::Color::Black);
 
         player.draw(window);
-        player.update();
+        player.update(deltaTime);
 
         window.display();
     }

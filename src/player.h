@@ -8,6 +8,7 @@ struct Player {
     static const float RADIUS;
     static const float MAX_VELOCITY;
     static const float ACCELERATION;
+    static const float ROTATION_SPEED;
 
     sf::ConvexShape render_shape;
 
@@ -27,7 +28,7 @@ struct Player {
 
     static Player create();
 
-    void update();
+    void update(float deltaTime);
     void update_input(sf::Event &event);
     void draw(sf::RenderWindow &window);
 };
