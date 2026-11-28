@@ -1,4 +1,3 @@
-#include "SFML/Graphics/ConvexShape.hpp"
 #include "SFML/System/Time.hpp"
 #include "asteroid.h"
 #include "player.h"
@@ -12,11 +11,22 @@
 // use `make windows` to build for windows. run it with wine and it should work.
 // note that the windows build depends on everything in the build folder except the linux stuff mentioned.
 //
+//
 // notes for grader/professor:
 // -----------------------------
 // there's a 50/50 chance I downloaded the wrong/outdated binaries for windows and it'll magically crash at runtime
 // this is possible because I didn't actually use visual studio code nor nuget for this.
 // I use linux on my home computer, and I have no idea how to use C++ package managers outside of Visual Studio.
+//
+//
+// controls
+// ----------
+// W = move forward
+// S = move backward
+// A = turn left
+// D = turn right
+// SPACE = shoot
+//
 //
 // ai use disclosure
 // --------------------------
@@ -59,6 +69,8 @@ int main()
             if (event.type == sf::Event::Closed) {
                 window.close();
             }
+
+            player.update_input(event);
         }
 
         /*
@@ -78,21 +90,8 @@ int main()
 
         window.clear(sf::Color::Blue);
 
-        // testing
-        /*
-        float offset_x = 100.0f;
-        float offset_y = 100.0f;
-
-        sf::ConvexShape test_shape{};
-        test_shape.setPointCount(3);
-        test_shape.setPoint(0, sf::Vector2f(50.0f + offset_x, 0.0f + offset_y));
-        test_shape.setPoint(1, sf::Vector2f(0.0f + offset_x, 15.0f + offset_y));
-        test_shape.setPoint(2, sf::Vector2f(0.0f + offset_x, -15.0f + offset_y));
-
-        window.draw(test_shape);
-        */
-
         player.draw(window);
+        player.update();
 
         window.display();
     }
