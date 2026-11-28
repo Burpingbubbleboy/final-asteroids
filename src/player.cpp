@@ -3,7 +3,6 @@
 #include "SFML/Window/Event.hpp"
 #include "math_utils.h"
 #include <cmath>
-#include <iostream>
 
 const float Player::RADIUS = 10.0f;
 const float Player::MAX_VELOCITY = 1.0f;
@@ -98,8 +97,8 @@ Player Player::create() {
     to_return_render_shape.setOutlineThickness(2.0f);
 
     to_return.render_shape = to_return_render_shape;
-    to_return.position_x = 0.0f;
-    to_return.position_y = 0.0f;
+    to_return.position_x = 400.0f;
+    to_return.position_y = 300.0f;
     to_return.velocity_x = 0.0f;
     to_return.velocity_y = 0.0f;
 

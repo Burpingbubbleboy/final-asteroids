@@ -2,7 +2,8 @@
 #include "asteroid.h"
 #include "player.h"
 #include <SFML/Graphics.hpp>
-#include <iostream>
+#include <cstdlib>
+#include <ctime>
 
 // notes for self:
 // -----------------
@@ -48,6 +49,8 @@ int main()
         "Asteroids"
     );
 
+    std::srand(std::time(nullptr));
+
     // big beefy gaming PCs are able to run the game at like 10k frames per second
     // naturally, deltaTime stops being measurable
     window.setFramerateLimit(999);
@@ -81,7 +84,9 @@ int main()
 
         window.clear(sf::Color::Black);
 
+        asteroid.draw(window);
         player.draw(window);
+        asteroid.update(deltaTime);
         player.update(deltaTime);
 
         window.display();
