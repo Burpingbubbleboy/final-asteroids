@@ -25,6 +25,7 @@ struct Player {
     float velocity_x = 0.0f;
     float velocity_y = 0.0f;
     float rotation = 0.0f;
+    bool is_dead = false;
 
     static Player create();
 

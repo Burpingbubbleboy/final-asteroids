@@ -4,12 +4,16 @@
 #include "math_utils.h"
 #include <cmath>
 
-const float Player::RADIUS = 10.0f;
+const float Player::RADIUS = 25.0f;
 const float Player::MAX_VELOCITY = 1.0f;
 const float Player::ACCELERATION = 0.1f;
 const float Player::ROTATION_SPEED = 50000.0f;
 
 void Player::update(float deltaTime) {
+    if (is_dead) {
+        return;
+    }
+
     // "does as it says it does"
     // rotation for movement is read from the rotation of the render_shape
     render_shape.rotate(deltaTime * ROTATION_SPEED * (rotation_direction / 180.0f));
@@ -82,6 +86,10 @@ void Player::update_input(sf::Event &event) {
 }
 
 void Player::draw(sf::RenderWindow &window) {
+    if (is_dead) {
+        return;
+    }
+
     window.draw(render_shape);
 }
 

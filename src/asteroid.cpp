@@ -2,9 +2,8 @@
 #include "SFML/System/Vector2.hpp"
 #include "math_utils.h"
 #include <cmath>
-#include <iostream>
 
-const float Asteroid::RADIUS = 80.0f;
+const float Asteroid::RADIUS = 60.0f;
 const sf::Vector2f Asteroid::POSITION_A = sf::Vector2f(0.0f, 300.0f);
 const sf::Vector2f Asteroid::POSITION_B = sf::Vector2f(800.0f, 300.0f);
 const sf::Vector2f Asteroid::POSITION_C = sf::Vector2f(400.0f, 0.0f);
@@ -65,10 +64,13 @@ Asteroid Asteroid::create() {
         y_multiplier = -1;
     }
 
+    // yes, hypothetically an asteroid could spawn that just doesn't move.
+    // this is okay because then they serve as stationary obstacles rather than moving ones.
     to_return.velocity_x = (rand() % 10000) / 350.0f * x_multiplier;
     to_return.velocity_y = (rand() % 10000) / 350.0f * y_multiplier;
 
     // sorry, what's the syntax for std::visit() in C++?
+    // also yeah. the positions don't feel very random. but, ah, well, it's GOOD ENOUGH!!
     switch (rand() % 4) {
         case 0:
             to_return.position_x = POSITION_A.x;

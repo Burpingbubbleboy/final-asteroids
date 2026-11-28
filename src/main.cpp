@@ -2,8 +2,11 @@
 #include "asteroid.h"
 #include "player.h"
 #include <SFML/Graphics.hpp>
+#include <cmath>
 #include <cstdlib>
 #include <ctime>
+#include <iostream>
+#include <vector>
 
 // notes for self:
 // -----------------
@@ -16,10 +19,9 @@
 //
 // notes for grader/professor:
 // -----------------------------
-// there's a 50/50 chance I downloaded the wrong/outdated binaries for windows and it'll magically crash at runtime
-// this is possible because I didn't actually use visual studio code nor nuget for this.
+// I did not use Visual Studio nor did I use SFPhysics nor SFML_VS2019.
+// however, I did make sure to match the SFML version for SFML_VS2019 nuget package that we've been using (2.5.1).
 // I use linux on my home computer, and I have no idea how to use C++ package managers outside of Visual Studio.
-//
 //
 // controls
 // ----------
@@ -38,8 +40,11 @@
 // - figure out where to put .dll and .so files (and where to even find them)
 // - remind me of how .cpp and .h files interact so this project could be multi-file
 // - figure out how to declare a static const float for a struct (who decided it couldn't be done in header files without constexpr?)
+
+
 static const int WINDOW_WIDTH = 800;
 static const int WINDOW_HEIGHT = 600;
+static const int ASTEROID_COUNT = 4;
 
 int main()
 {
@@ -49,6 +54,7 @@ int main()
         "Asteroids"
     );
 
+    // generate a random seed
     std::srand(std::time(nullptr));
 
     // big beefy gaming PCs are able to run the game at like 10k frames per second
@@ -57,7 +63,11 @@ int main()
 
     // setup gameplay objects
     Player player = Player::create();
-    Asteroid asteroid = Asteroid::create();
+
+    std::vector<Asteroid> asteroids;
+    for (int i = 0; i < ASTEROID_COUNT; i++) {
+        asteroids.push_back(Asteroid::create());
+    }
 
     sf::Clock deltaClock = sf::Clock();
 
@@ -67,7 +77,9 @@ int main()
         sf::Event event;
 
         /*
+         * ==========================================================================================================
          * hot loop input handling
+         * ==========================================================================================================
          */
         while (window.pollEvent(event)) {
             if (event.type == sf::Event::Closed) {
@@ -78,16 +90,54 @@ int main()
         }
 
         /*
+         * ==========================================================================================================
          * hot loop updating
+         * ==========================================================================================================
          */
+
         float deltaTime = deltaClock.restart().asSeconds();
+
+        for (int i = 0; i < ASTEROID_COUNT; i++) {
+            asteroids[i].update(deltaTime);
+        }
+
+        player.update(deltaTime);
+
+        /*
+         * ==========================================================================================================
+         * hot loop drawing
+         * ==========================================================================================================
+         */
 
         window.clear(sf::Color::Black);
 
-        asteroid.draw(window);
+        for (int i = 0; i < ASTEROID_COUNT; i++) {
+            asteroids[i].draw(window);
+        }
+
         player.draw(window);
-        asteroid.update(deltaTime);
-        player.update(deltaTime);
+
+        /*
+         * ==========================================================================================================
+         * hot loop collision detection
+         * ==========================================================================================================
+         */
+
+        for (int i = 0; i < ASTEROID_COUNT; i++) {
+            sf::Vector2f difference = sf::Vector2f(
+                player.position_x - asteroids[i].position_x,
+                player.position_y - asteroids[i].position_y
+            );
+
+            // so, unfortunately SFML 2.5.1 doesn't have a built in way to take the square root of a vector?????
+            float difference_mag = std::sqrt(difference.x * difference.x + difference.y * difference.y);
+            float max_distance = player.RADIUS + asteroids[i].RADIUS;
+
+            // if the player's radius is intersecting the asteroid's radius
+            if (difference_mag <= max_distance) {
+                player.is_dead = true;
+            }
+        }
 
         window.display();
     }
