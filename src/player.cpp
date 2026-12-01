@@ -1,8 +1,10 @@
 #include "player.h"
 #include "SFML/Graphics/RenderWindow.hpp"
 #include "SFML/Window/Event.hpp"
+#include "bullet.h"
 #include "math_utils.h"
 #include <cmath>
+#include <iostream>
 
 const float Player::RADIUS = 25.0f;
 const float Player::MAX_VELOCITY = 1.0f;
@@ -12,6 +14,10 @@ const float Player::ROTATION_SPEED = 50000.0f;
 void Player::update(float deltaTime) {
     if (is_dead) {
         return;
+    }
+
+    for (int i = 0; i < BULLET_COUNT; i++) {
+        bullets[i].update(deltaTime);
     }
 
     // "does as it says it does"
@@ -60,6 +66,24 @@ void Player::update_input(sf::Event &event) {
         if (event.key.code == sf::Keyboard::D) {
             rotation_direction = 1;
         }
+
+        if (event.key.code == sf::Keyboard::Space) {
+            std::cout << "YUP!\n";
+            float rotation_radians = render_shape.getRotation() * (PI / 180.0f);
+            float initial_velocity_x = std::cos(rotation_radians);
+            float initial_velocity_y = std::sin(rotation_radians);
+
+            Bullet& found_bullet = find_available_bullet();
+
+            // "argh! outta bullets I can show on screen!"
+            if (&found_bullet == &NO_BULLETS) {
+                return;
+            }
+
+            found_bullet.reset(position_x, position_y, initial_velocity_x, initial_velocity_y);
+
+            just_fired_bullet = true;
+        }
     }
 
     // okay so normally just setting it to zero would be very naive and buggy.
@@ -90,11 +114,29 @@ void Player::draw(sf::RenderWindow &window) {
         return;
     }
 
+    for (int i = 0; i < BULLET_COUNT; i++) {
+        bullets[i].draw(window);
+    }
+
     window.draw(render_shape);
+}
+
+Bullet& Player::find_available_bullet() {
+    for (int i = 0; i < BULLET_COUNT; i++) {
+        if (bullets[i].is_destroyed) {
+            return bullets[i];
+        }
+    }
+
+    return NO_BULLETS;
 }
 
 Player Player::create() {
     Player to_return;
+
+    for (int i = 0; i < BULLET_COUNT; i++) {
+        to_return.bullets[i] = Bullet::create();
+    }
 
     sf::ConvexShape to_return_render_shape;
     to_return_render_shape.setPointCount(3);

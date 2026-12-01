@@ -3,12 +3,15 @@
 
 #include "SFML/Graphics/ConvexShape.hpp"
 #include "SFML/Graphics/RenderWindow.hpp"
+#include "bullet.h"
+#include <vector>
 
 struct Player {
     static const float RADIUS;
     static const float MAX_VELOCITY;
     static const float ACCELERATION;
     static const float ROTATION_SPEED;
+    static const int BULLET_COUNT = 5;
 
     sf::ConvexShape render_shape;
 
@@ -26,9 +29,17 @@ struct Player {
     float velocity_y = 0.0f;
     float rotation = 0.0f;
     bool is_dead = false;
+    bool just_fired_bullet = false;
+    Bullet NO_BULLETS;
+
+    // "so, why'd you use a C-style array instead of std::vector?"
+    // well, I just wanted to naturally limit the number of bullets the player can have
+    // on screen at any given moment.
+    Bullet bullets[BULLET_COUNT];
 
     static Player create();
 
+    Bullet& find_available_bullet();
     void update(float deltaTime);
     void update_input(sf::Event &event);
     void draw(sf::RenderWindow &window);

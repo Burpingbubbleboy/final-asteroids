@@ -1,34 +1,69 @@
 #include "asteroid.h"
 #include "SFML/System/Vector2.hpp"
 #include "math_utils.h"
+#include "player.h"
 #include <cmath>
 
 const float Asteroid::RADIUS = 60.0f;
+const float Asteroid::TRACKER_SPEED = 40.0f;
 const sf::Vector2f Asteroid::POSITION_A = sf::Vector2f(0.0f, 300.0f);
 const sf::Vector2f Asteroid::POSITION_B = sf::Vector2f(800.0f, 300.0f);
 const sf::Vector2f Asteroid::POSITION_C = sf::Vector2f(400.0f, 0.0f);
 const sf::Vector2f Asteroid::POSITION_D = sf::Vector2f(400.0f, 600.0f);
 
 void Asteroid::update(float deltaTime) {
-    position_x += velocity_x * deltaTime;
-    position_y += velocity_y * deltaTime;
+    if (is_destroyed) {
+        return;
+    }
 
-    // wrap around positions. couldn't figure out how to use the constants in main.cpp
-    if (position_x > 800) { position_x = 0; }
-    if (position_x < 0) { position_x = 800; }
-    if (position_y > 600) { position_y = 0; }
-    if (position_y < 0) { position_y = 600; }
+    if (is_tracker && !player_ref->is_dead) {
+        sf::Vector2f direction = utils_get_direction(
+            position_x, position_y,
+            player_ref->position_x, player_ref->position_y
+        );
 
-    // sync where the render shape thinks we are with where we actually are
-    render_shape.setPosition(position_x, position_y);
+        sf::Vector2f direction_normalized = utils_get_normalized(direction);
+
+        velocity_x = -direction_normalized.x * TRACKER_SPEED;
+        velocity_y = -direction_normalized.y * TRACKER_SPEED;
+
+        position_x += velocity_x * deltaTime;
+        position_y += velocity_y * deltaTime;
+
+        // sync where the render shape thinks we are with where we actually are
+        render_shape.setPosition(position_x, position_y);
+    }
+
+    else {
+        position_x += velocity_x * deltaTime;
+        position_y += velocity_y * deltaTime;
+
+        // wrap around positions. couldn't figure out how to use the constants in main.cpp
+        if (position_x > 800) { position_x = 0; }
+        if (position_x < 0) { position_x = 800; }
+        if (position_y > 600) { position_y = 0; }
+        if (position_y < 0) { position_y = 600; }
+
+        // sync where the render shape thinks we are with where we actually are
+        render_shape.setPosition(position_x, position_y);
+    }
 }
 
 void Asteroid::draw(sf::RenderWindow &window) {
+    if (is_destroyed) {
+        return;
+    }
+
     window.draw(render_shape);
 }
 
-Asteroid Asteroid::create() {
+Asteroid Asteroid::create(Player &player) {
     Asteroid to_return;
+
+    // this is the amazing cool extra feature as part of the rubric.
+    if (rand() % 8 == 0) {
+        to_return.is_tracker = true;
+    }
 
     sf::ConvexShape to_return_render_shape;
 
@@ -37,6 +72,10 @@ Asteroid Asteroid::create() {
     to_return_render_shape.setPointCount(point_count);
     to_return_render_shape.setFillColor(sf::Color::Transparent);
     to_return_render_shape.setOutlineThickness(2.0f);
+
+    if (to_return.is_tracker) {
+        to_return_render_shape.setOutlineColor(sf::Color::Green);
+    }
 
     // this is for generating a random visual shape for the asteroid
     // the way it works is by picking points along the unit circle in a counterclockwise order
@@ -52,6 +91,7 @@ Asteroid Asteroid::create() {
     to_return_render_shape.rotate(rand() % 360);
 
     to_return.render_shape = to_return_render_shape;
+    to_return.player_ref = &player;
 
     int x_multiplier = 1;
     int y_multiplier = 1;
