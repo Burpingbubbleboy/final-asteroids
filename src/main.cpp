@@ -1,11 +1,14 @@
+#include "SFML/Audio/Sound.hpp"
 #include "SFML/System/Time.hpp"
 #include "asteroid.h"
 #include "player.h"
 #include "math_utils.h"
 #include <SFML/Graphics.hpp>
+#include <SFML/Audio.hpp>
 #include <cmath>
 #include <cstdlib>
 #include <ctime>
+#include <iostream>
 #include <vector>
 
 // notes for self:
@@ -23,9 +26,10 @@
 // ...which means I did not have access to Visual Studio nor the built-in Nuget package manager.
 // ...which means I did not use SFPhysics nor SFML_VS2019.
 // however! I did make sure to match the SFML version (2.5.1) that SFML_VS2019 downloads and sets up for you.
-// the only practical difference is I had to download the binaries myself and have AI help me set up the make build system.
-// (everything AI helped me with is listed at the end of this massive comment)
-// I can guarantee the code in this codebase is the same code I would've written if I was using SFML_VS2019.
+// (December 1st, 2026) the professor has given me permission to use this setup.
+//
+// the project makefile is able to generate builds of the game for both linux and windows,
+// and I have tested that the game works on both.
 //
 // also, I used some C++ features and practices that we didn't cover in the lectures nor labs
 // stuff like managing a multifile project + header files,
@@ -60,7 +64,9 @@
 
 static const int WINDOW_WIDTH = 800;
 static const int WINDOW_HEIGHT = 600;
-static const int ASTEROID_COUNT = 4;
+static const int ASTEROID_COUNT = 5;
+
+// returns true on success, false otherwise
 
 int main()
 {
@@ -78,6 +84,21 @@ int main()
 
     // srand() stands for "seed rand? I guess?"
     std::srand(std::time(nullptr));
+
+    // load sounds zzzzzz
+    sf::SoundBuffer player_death;
+    sf::SoundBuffer asteroid_death;
+    sf::Sound sound_player;
+
+    if (!player_death.loadFromFile("sounds/death.ogg")) {
+        std::cerr << "Fatal error! Could not load player death sound!\n";
+        return -1;
+    }
+
+    if (!asteroid_death.loadFromFile("sounds/asteroid_death.ogg")) {
+        std::cerr << "Fatal error! Could not load asteroid death sound!\n";
+        return -1;
+    }
 
     // big beefy gaming PCs are able to run the game at like 10k frames per second
     // naturally, deltaTime stops being measurable as a result.
@@ -163,6 +184,8 @@ int main()
             // "if the player's radius is intersecting the asteroid's radius"
             if (difference_mag <= max_distance) {
                 player.is_dead = true;
+                sound_player.setBuffer(player_death);
+                sound_player.play();
             }
         }
 
@@ -189,6 +212,8 @@ int main()
                 if (difference_mag <= max_distance) {
                     player.bullets[k].is_destroyed = true;
                     asteroids[i].is_destroyed = true;
+                    sound_player.setBuffer(asteroid_death);
+                    sound_player.play();
                 }
             }
         }

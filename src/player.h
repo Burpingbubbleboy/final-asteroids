@@ -1,6 +1,7 @@
 #ifndef PLAYER_H
 #define PLAYER_H
 
+#include <SFML/Audio.hpp>
 #include "SFML/Graphics/ConvexShape.hpp"
 #include "SFML/Graphics/RenderWindow.hpp"
 #include "bullet.h"
@@ -14,6 +15,8 @@ struct Player {
     static const int BULLET_COUNT = 5;
 
     sf::ConvexShape render_shape;
+    sf::SoundBuffer shoot_sound;
+    sf::Sound sound_player;
 
     // uses an int because the player can only move forward or backward, not including sliding.
     // 1 = moving forwards. || -1 = moving backwards. || 0 = not moving.

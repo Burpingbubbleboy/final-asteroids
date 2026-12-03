@@ -31,7 +31,6 @@ void Bullet::draw(sf::RenderWindow &window) {
 }
 
 void Bullet::reset(float pos_x, float pos_y, float vel_x, float vel_y) {
-    std::cout << "I WAS RESET\n";
     is_destroyed = false;
     velocity_x = vel_x;
     velocity_y = vel_y;

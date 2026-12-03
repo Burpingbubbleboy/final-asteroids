@@ -14,13 +14,13 @@ linux:
 		-I$(SFML_LINUX)/include \
 		-L$(SFML_LINUX)/lib \
 		-Wl,-rpath,'$$ORIGIN/lib-linux/' \
-		-lsfml-graphics -lsfml-window -lsfml-system
+		-lsfml-graphics -lsfml-window -lsfml-audio -lsfml-system
 
 windows:
 	$(WIN_CXX) $(SOURCES) -o $(WINDOWS_TARGET) \
 		-I$(SFML_WINDOWS)/include \
 		-L$(SFML_WINDOWS)/lib \
-		-lsfml-graphics -lsfml-window -lsfml-system
+		-lsfml-graphics -lsfml-window -lsfml-audio -lsfml-system
 	cp $(SFML_WINDOWS)/bin/*.dll build/
 
 .PHONY: linux windows
