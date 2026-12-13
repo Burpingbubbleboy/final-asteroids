@@ -49,6 +49,10 @@ void Player::update(float deltaTime) {
 }
 
 void Player::update_input(sf::Event &event) {
+    if (is_dead) {
+        return;
+    }
+
     if (event.type == sf::Event::KeyPressed) {
 
         if (event.key.code == sf::Keyboard::W) {

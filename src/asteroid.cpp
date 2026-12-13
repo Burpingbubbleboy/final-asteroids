@@ -3,6 +3,7 @@
 #include "math_utils.h"
 #include "player.h"
 #include <cmath>
+#include <iostream>
 
 const float Asteroid::RADIUS = 60.0f;
 const float Asteroid::TRACKER_SPEED = 40.0f;
@@ -57,7 +58,56 @@ void Asteroid::draw(sf::RenderWindow &window) {
     window.draw(render_shape);
 }
 
-Asteroid Asteroid::create(Player &player) {
+// copy pasted values from main.cpp because I don't care about good architecture or avoid magic numbers currently
+float Asteroid::get_radius() {
+    switch (state) {
+        case Asteroid::NON_FRAGMENT: {
+            return 1.00 * RADIUS;
+        }
+        case Asteroid::FRAGMENT: {
+            return 0.35 * RADIUS;
+        }
+        case Asteroid::TINY_FRAGMENT: {
+            return 0.25 * RADIUS;
+        }
+    }
+
+    return 1.00 * RADIUS;
+}
+
+Asteroid Asteroid::create(Player &player, float size_multiplier, float speed_multiplier, int asteroid_state) {
+    // sorry, what's the syntax for std::visit() in C++?
+    // also yeah. the positions don't feel very random. but, ah, well, it's GOOD ENOUGH!!
+    float pos_x;
+    float pos_y;
+
+    switch (rand() % 4) {
+        case 0:
+            pos_x = POSITION_A.x;
+            pos_y = POSITION_A.y;
+            break;
+
+        case 1:
+            pos_x = POSITION_B.x;
+            pos_y = POSITION_B.y;
+            break;
+
+        case 2:
+            pos_x = POSITION_C.x;
+            pos_y = POSITION_C.y;
+            break;
+
+        case 3:
+            pos_x = POSITION_D.x;
+            pos_y = POSITION_D.y;
+            break;
+    }
+
+    return Asteroid::create(player, size_multiplier, speed_multiplier, pos_x, pos_y, asteroid_state);
+}
+
+// speed_multiplier only affects non-tracking asteroids.
+Asteroid Asteroid::create(Player &player, float size_multiplier, float speed_multiplier, float pos_x, float pos_y, int asteroid_state) {
     Asteroid to_return;
 
     // this is the amazing cool extra feature as part of the rubric.
@@ -81,8 +131,8 @@ Asteroid Asteroid::create(Player &player) {
     // the way it works is by picking points along the unit circle in a counterclockwise order
     // this doesn't make asteroids look *super* unique by itself, though.
     for (int i = 0; i < point_count; i++) {
-        float circle_x = std::cos((float) i / point_count * PI * 2) * RADIUS;
-        float circle_y = std::sin((float) i / point_count * PI * 2) * RADIUS;
+        float circle_x = std::cos((float) i / point_count * PI * 2) * RADIUS * size_multiplier;
+        float circle_y = std::sin((float) i / point_count * PI * 2) * RADIUS * size_multiplier;
         to_return_render_shape.setPoint(i, sf::Vector2f(circle_x, circle_y));
     }
 
@@ -106,32 +156,18 @@ Asteroid Asteroid::create(Player &player) {
 
     // yes, hypothetically an asteroid could spawn that just doesn't move.
     // this is okay because then they serve as stationary obstacles rather than moving ones.
-    to_return.velocity_x = (rand() % 10000) / 350.0f * x_multiplier;
-    to_return.velocity_y = (rand() % 10000) / 350.0f * y_multiplier;
+    to_return.velocity_x = (rand() % 10000) / 350.0f * x_multiplier * speed_multiplier;
+    to_return.velocity_y = (rand() % 10000) / 350.0f * y_multiplier * speed_multiplier;
 
-    // sorry, what's the syntax for std::visit() in C++?
-    // also yeah. the positions don't feel very random. but, ah, well, it's GOOD ENOUGH!!
-    switch (rand() % 4) {
-        case 0:
-            to_return.position_x = POSITION_A.x;
-            to_return.position_y = POSITION_A.y;
-            break;
+    to_return.position_x = pos_x;
+    to_return.position_y = pos_y;
 
-        case 1:
-            to_return.position_x = POSITION_B.x;
-            to_return.position_y = POSITION_B.y;
-            break;
-
-        case 2:
-            to_return.position_x = POSITION_C.x;
-            to_return.position_y = POSITION_C.y;
-            break;
-
-        case 3:
-            to_return.position_x = POSITION_D.x;
-            to_return.position_y = POSITION_D.y;
-            break;
+    if (false && asteroid_state != Asteroid::NON_FRAGMENT && asteroid_state != Asteroid::FRAGMENT && asteroid_state != Asteroid::TINY_FRAGMENT) {
+        std::cerr << "Fatal error! Asteroid state is not valid!\n";
+        exit(-1);
     }
+
+    to_return.state = asteroid_state;
 
     return to_return;
 }

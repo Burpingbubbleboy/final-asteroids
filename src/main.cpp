@@ -64,9 +64,24 @@
 
 static const int WINDOW_WIDTH = 800;
 static const int WINDOW_HEIGHT = 600;
-static const int ASTEROID_COUNT = 5;
+static const int INITIAL_ASTEROID_COUNT = 5;
+static const int NON_FRAGMENT_SCORE = 100;
+static const int FRAGMENT_SCORE = 50;
+static const int TINY_FRAGMENT_SCORE = 30;
 
-// returns true on success, false otherwise
+struct FragmentAsteroidData {
+    const float SPEED_MULTIPLIER = 1.4;
+    const float SIZE_MULTIPLIER = 0.45;
+    float pos_x;
+    float pos_y;
+};
+
+struct TinyFragmentAsteroidData {
+    const float SPEED_MULTIPLIER = 1.75;
+    const float SIZE_MULTIPLIER = 0.25;
+    float pos_x;
+    float pos_y;
+};
 
 int main()
 {
@@ -100,6 +115,17 @@ int main()
         return -1;
     }
 
+    // load font and text for score
+    sf::Font font;
+    if (!font.loadFromFile("fonts/doto.ttf")) {
+        return -1;
+    }
+
+    sf::Text score_display("score: 0", font, 50);
+
+    // score, basically. im leaving this comment to separate it and make the code look pretty-ish to me
+    int current_score = 0;
+
     // big beefy gaming PCs are able to run the game at like 10k frames per second
     // naturally, deltaTime stops being measurable as a result.
     window.setFramerateLimit(999);
@@ -107,9 +133,11 @@ int main()
     // setup gameplay objects
     Player player = Player::create();
 
+    std::vector<FragmentAsteroidData> fragmentAsteroids(3);
+    std::vector<TinyFragmentAsteroidData> tinyFragmentAsteroids(3);
     std::vector<Asteroid> asteroids;
-    for (int i = 0; i < ASTEROID_COUNT; i++) {
-        asteroids.push_back(Asteroid::create(player));
+    for (int i = 0; i < INITIAL_ASTEROID_COUNT; i++) {
+        asteroids.push_back(Asteroid::create(player, 1.0f, 1.0f, Asteroid::NON_FRAGMENT));
     }
 
     sf::Clock deltaClock = sf::Clock();
@@ -118,6 +146,7 @@ int main()
 	// wayyyy to the left while writing code inside here. why?
     while (window.isOpen()) {
         sf::Event event;
+        std::size_t asteroid_count = asteroids.size();
 
         /*
          * ==========================================================================================================
@@ -132,6 +161,11 @@ int main()
             player.update_input(event);
         }
 
+        // so from here, we just want to ignore EVERYTHING if the player is dead
+        if (player.is_dead) {
+            continue;
+        }
+
         /*
          * ==========================================================================================================
          * hot loop updating
@@ -140,11 +174,14 @@ int main()
 
         float deltaTime = deltaClock.restart().asSeconds();
 
-        for (int i = 0; i < ASTEROID_COUNT; i++) {
-            asteroids[i].update(deltaTime);
+        for (std::size_t i = 0; i < asteroid_count; i++) {
+            asteroids.at(i).update(deltaTime);
         }
 
         player.update(deltaTime);
+
+        // just update the score display string here
+        score_display.setString("score: " + std::to_string(current_score));
 
         /*
          * ==========================================================================================================
@@ -154,11 +191,14 @@ int main()
 
         window.clear(sf::Color::Black);
 
-        for (int i = 0; i < ASTEROID_COUNT; i++) {
-            asteroids[i].draw(window);
+        for (std::size_t i = 0; i < asteroid_count; i++) {
+            asteroids.at(i).draw(window);
         }
 
         player.draw(window);
+
+        // draw text on top
+        window.draw(score_display);
 
         /*
          * ==========================================================================================================
@@ -167,19 +207,19 @@ int main()
          */
 
         // check player vs asteroid collision
-        for (int i = 0; i < ASTEROID_COUNT; i++) {
-            if (asteroids[i].is_destroyed) { // ignore collision with dead asteroids
+        for (std::size_t i = 0; i < asteroid_count; i++) {
+            if (asteroids.at(i).is_destroyed) { // ignore collision with dead asteroids
                 continue;
             }
 
             sf::Vector2f difference = sf::Vector2f(
-                player.position_x - asteroids[i].position_x,
-                player.position_y - asteroids[i].position_y
+                player.position_x - asteroids.at(i).position_x,
+                player.position_y - asteroids.at(i).position_y
             );
 
             // so, unfortunately SFML 2.5.1 doesn't have a built in way to take the magnitude/length of a vector?????
             float difference_mag = utils_get_length(difference);
-            float max_distance = Player::RADIUS + Asteroid::RADIUS;
+            float max_distance = Player::RADIUS + asteroids.at(i).get_radius();
 
             // "if the player's radius is intersecting the asteroid's radius"
             if (difference_mag <= max_distance) {
@@ -190,31 +230,106 @@ int main()
         }
 
         // check bullet vs asteroid collision
-        for (int i = 0; i < ASTEROID_COUNT; i++) {
+        for (std::size_t i = 0; i < asteroid_count; i++) {
             for (int k = 0; k < Player::BULLET_COUNT; k++) {
                 if (player.bullets[k].is_destroyed) { // ignore collisions with dead bullets
                     continue;
                 }
 
-                if (asteroids[i].is_destroyed) { // ignore collisions with dead asteroids
+                if (asteroids.at(i).is_destroyed) { // ignore collisions with dead asteroids
                     continue;
                 }
 
                 sf::Vector2f difference = sf::Vector2f(
-                    player.bullets[k].position_x - asteroids[i].position_x,
-                    player.bullets[k].position_y - asteroids[i].position_y
+                    player.bullets[k].position_x - asteroids.at(i).position_x,
+                    player.bullets[k].position_y - asteroids.at(i).position_y
                 );
 
                 float difference_mag = utils_get_length(difference);
-                float max_distance = Bullet::RADIUS + Asteroid::RADIUS;
+                float max_distance = Bullet::RADIUS + asteroids.at(i).get_radius();
 
                 // "if the bullets's radius is intersecting the asteroid's radius"
                 if (difference_mag <= max_distance) {
                     player.bullets[k].is_destroyed = true;
-                    asteroids[i].is_destroyed = true;
+                    asteroids.at(i).is_destroyed = true; // marks for removal
                     sound_player.setBuffer(asteroid_death);
                     sound_player.play();
                 }
+            }
+        }
+
+        /*
+         * ==========================================================================================================
+         * after hot loop cleanup (does asteroid-y things)
+         * ==========================================================================================================
+         */
+
+        fragmentAsteroids.clear();
+        tinyFragmentAsteroids.clear();
+
+        // if an asteroid has been destroyed, look at what it's supposed to turn into,
+        // and begin the creation process for fragments and such.
+        // also gain score.
+        for (std::size_t i = 0; i < asteroids.size(); i++) {
+            if (asteroids.at(i).is_destroyed) {
+
+                switch(asteroids.at(i).state) {
+                    case Asteroid::NON_FRAGMENT: {
+                        FragmentAsteroidData data;
+                        data.pos_x = asteroids.at(i).position_x;
+                        data.pos_y = asteroids.at(i).position_y;
+                        fragmentAsteroids.push_back(data);
+                        current_score += NON_FRAGMENT_SCORE;
+                        break;
+                    }
+                    case Asteroid::FRAGMENT: {
+                        TinyFragmentAsteroidData data;
+                        data.pos_x = asteroids.at(i).position_x;
+                        data.pos_y = asteroids.at(i).position_y;
+                        tinyFragmentAsteroids.push_back(data);
+                        current_score += FRAGMENT_SCORE;
+                        break;
+                    }
+                    case Asteroid::TINY_FRAGMENT: {
+                        // (do nothing except update score and just destroy yourself)
+                        current_score += TINY_FRAGMENT_SCORE;
+                        break;
+                    }
+                }
+
+                asteroids.erase(asteroids.begin() + i);
+                i = -1; // so this actually wraps around to the max unsigned value, but then we increment it anyway
+            }
+        }
+
+        // okay great now go ahead and add those new asteroids to the asteroid vector
+        for (std::size_t i = 0; i < fragmentAsteroids.size(); i++) {
+            for (int k = 0; k < 3; k++) { // creates three fragments
+                asteroids.push_back(
+                    Asteroid::create(
+                        player,
+                        fragmentAsteroids.at(i).SIZE_MULTIPLIER,
+                        fragmentAsteroids.at(i).SPEED_MULTIPLIER,
+                        fragmentAsteroids.at(i).pos_x,
+                        fragmentAsteroids.at(i).pos_y,
+                        Asteroid::FRAGMENT
+                    )
+                );
+            }
+        }
+
+        for (std::size_t i = 0; i < tinyFragmentAsteroids.size(); i++) {
+            for (int k = 0; k < 2; k++) { // creates two fragments
+                asteroids.push_back(
+                    Asteroid::create(
+                        player,
+                        tinyFragmentAsteroids.at(i).SIZE_MULTIPLIER,
+                        tinyFragmentAsteroids.at(i).SPEED_MULTIPLIER,
+                        tinyFragmentAsteroids.at(i).pos_x,
+                        tinyFragmentAsteroids.at(i).pos_y,
+                        Asteroid::TINY_FRAGMENT
+                    )
+                );
             }
         }
 
