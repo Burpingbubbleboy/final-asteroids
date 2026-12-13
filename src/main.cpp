@@ -69,6 +69,7 @@ static const int NON_FRAGMENT_SCORE = 100;
 static const int FRAGMENT_SCORE = 50;
 static const int TINY_FRAGMENT_SCORE = 30;
 static const float TIME_TO_RESTART = 3.0f;
+static const float TIME_TO_RESPAWN = 2.5f;
 
 struct FragmentAsteroidData {
     const float SPEED_MULTIPLIER = 1.4;
@@ -149,6 +150,7 @@ int main()
     // variables used to keep track of restarting the game when all the asteroids are gone
     bool is_restarting = false;
     float current_time_to_restart = 0.0f;
+    float current_time_to_respawn = 0.0f;
 
 	// I don't know what's going on with the spacing in this loop, but my IDE is making the cursor jump
 	// wayyyy to the left while writing code inside here. why?
@@ -169,11 +171,6 @@ int main()
             player.update_input(event);
         }
 
-        // so from here, we just want to ignore EVERYTHING if the player is dead
-        if (player.is_dead) {
-            continue;
-        }
-
         /*
          * ==========================================================================================================
          * hot loop updating
@@ -181,6 +178,35 @@ int main()
          */
 
         float deltaTime = deltaClock.restart().asSeconds();
+
+        // so from here, we just want to ignore EVERYTHING if the player is dead
+        if (player.is_dead) {
+            current_time_to_respawn += deltaTime;
+            if (current_time_to_respawn < TIME_TO_RESPAWN) {
+                continue;
+            }
+
+            asteroids.clear();
+
+            for (int i = 0; i < INITIAL_ASTEROID_COUNT; i++) {
+                asteroids.push_back(Asteroid::create(player, 1.0f, 1.0f, Asteroid::NON_FRAGMENT));
+            }
+
+            player.position_x = 400.0f;
+            player.position_y = 300.0f;
+            player.velocity_x = 0.0f;
+            player.velocity_y = 0.0f;
+            player.rotation_direction = 0;
+            player.input_direction = 0;
+            player.is_dead = false;
+            restart_count = 0;
+            current_score = 0;
+            is_restarting = false;
+            current_time_to_restart = 0.0f;
+            current_time_to_respawn = 0.0f;
+
+            continue;
+        }
 
         for (std::size_t i = 0; i < asteroid_count; i++) {
             asteroids.at(i).update(deltaTime);
@@ -210,6 +236,7 @@ int main()
                 player.velocity_x = 0.0f;
                 player.velocity_y = 0.0f;
                 is_restarting = false;
+                current_time_to_restart = 0.0f;
             }
         }
 
