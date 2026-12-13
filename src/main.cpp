@@ -64,10 +64,11 @@
 
 static const int WINDOW_WIDTH = 800;
 static const int WINDOW_HEIGHT = 600;
-static const int INITIAL_ASTEROID_COUNT = 5;
+static const int INITIAL_ASTEROID_COUNT = 4;
 static const int NON_FRAGMENT_SCORE = 100;
 static const int FRAGMENT_SCORE = 50;
 static const int TINY_FRAGMENT_SCORE = 30;
+static const float TIME_TO_RESTART = 3.0f;
 
 struct FragmentAsteroidData {
     const float SPEED_MULTIPLIER = 1.4;
@@ -121,10 +122,13 @@ int main()
         return -1;
     }
 
+    sf::Text restart_disply("progressing...", font, 50);
+    restart_disply.setPosition(0.0f, 50.0f);
     sf::Text score_display("score: 0", font, 50);
 
-    // score, basically. im leaving this comment to separate it and make the code look pretty-ish to me
+    // score and scaling, basically. im leaving this comment to separate it and make the code look pretty-ish to me
     int current_score = 0;
+    int restart_count = 0;
 
     // big beefy gaming PCs are able to run the game at like 10k frames per second
     // naturally, deltaTime stops being measurable as a result.
@@ -141,6 +145,10 @@ int main()
     }
 
     sf::Clock deltaClock = sf::Clock();
+
+    // variables used to keep track of restarting the game when all the asteroids are gone
+    bool is_restarting = false;
+    float current_time_to_restart = 0.0f;
 
 	// I don't know what's going on with the spacing in this loop, but my IDE is making the cursor jump
 	// wayyyy to the left while writing code inside here. why?
@@ -183,6 +191,28 @@ int main()
         // just update the score display string here
         score_display.setString("score: " + std::to_string(current_score));
 
+        if (asteroids.size() == 0) {
+            is_restarting = true;
+        }
+
+        if (is_restarting) {
+            current_time_to_restart += deltaTime;
+            if (current_time_to_restart >= TIME_TO_RESTART) {
+
+                restart_count++;
+
+                for (int i = 0; i < INITIAL_ASTEROID_COUNT + restart_count; i++) {
+                    asteroids.push_back(Asteroid::create(player, 1.0f, 1.0f, Asteroid::NON_FRAGMENT));
+                }
+
+                player.position_x = 400.0f;
+                player.position_y = 300.0f;
+                player.velocity_x = 0.0f;
+                player.velocity_y = 0.0f;
+                is_restarting = false;
+            }
+        }
+
         /*
          * ==========================================================================================================
          * hot loop drawing
@@ -199,6 +229,9 @@ int main()
 
         // draw text on top
         window.draw(score_display);
+        if (is_restarting) {
+            window.draw(restart_disply);
+        }
 
         /*
          * ==========================================================================================================
